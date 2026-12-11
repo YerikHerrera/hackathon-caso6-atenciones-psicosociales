@@ -1,110 +1,135 @@
 {% extends 'base.html' %}
-{% block title %}Inicio{% endblock %}
+{% block title %}Panel Principal{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h2>Panel Principal</h2>
-    <span class="badge bg-success fs-6">{{ usuario.get_rol_display }}</span>
+
+{# ── Saludo ── #}
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+  <div>
+    <h2 class="mb-0">Bienvenido, {{ usuario.first_name|default:usuario.username }} 👋</h2>
+    <p class="text-muted small mb-0 mt-1">
+      <i class="bi bi-shield-check me-1"></i>{{ usuario.get_rol_display }}
+    </p>
+  </div>
+  <a href="{% url 'crear_atencion' %}" class="btn btn-success">
+    <i class="bi bi-plus-circle"></i> Nueva Atención
+  </a>
 </div>
 
-{# Tarjetas de estadísticas #}
+{# ── Tarjetas de estadísticas ── #}
 <div class="row g-3 mb-4">
-    <div class="col-md-4">
-        <div class="card stat-card">
-            <div class="card-body">
-                <h6 class="text-muted">Aprendices registrados</h6>
-                <h2 class="mb-0">{{ total_aprendices }}</h2>
-            </div>
+
+  <div class="col-sm-6 col-lg-4">
+    <div class="card stat-card h-100">
+      <div class="card-body d-flex align-items-center gap-3 p-3">
+        <div class="stat-icon" style="background:#EFF6FF; color:#2563EB;">
+          <i class="bi bi-people-fill"></i>
         </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card stat-card">
-            <div class="card-body">
-                <h6 class="text-muted">Total atenciones</h6>
-                <h2 class="mb-0">{{ total_atenciones }}</h2>
-            </div>
+        <div>
+          <div class="stat-number">{{ total_aprendices }}</div>
+          <div class="stat-label">Aprendices</div>
         </div>
+      </div>
     </div>
-    <div class="col-md-4">
-        <div class="card stat-card">
-            <div class="card-body">
-                <h6 class="text-muted">
-                    {% if usuario.rol == 'coordinador' or usuario.is_superuser %}
-                        Todas mis atenciones
-                    {% else %}
-                        Mis atenciones
-                    {% endif %}
-                </h6>
-                <h2 class="mb-0">{{ mis_atenciones }}</h2>
-            </div>
+  </div>
+
+  <div class="col-sm-6 col-lg-4">
+    <div class="card stat-card h-100">
+      <div class="card-body d-flex align-items-center gap-3 p-3">
+        <div class="stat-icon" style="background:#DCFCE7; color:#16A34A;">
+          <i class="bi bi-clipboard2-pulse-fill"></i>
         </div>
+        <div>
+          <div class="stat-number">{{ total_atenciones }}</div>
+          <div class="stat-label">Atenciones totales</div>
+        </div>
+      </div>
     </div>
+  </div>
+
+  <div class="col-sm-6 col-lg-4">
+    <div class="card stat-card h-100">
+      <div class="card-body d-flex align-items-center gap-3 p-3">
+        <div class="stat-icon" style="background:#F5F3FF; color:#7C3AED;">
+          <i class="bi bi-bookmark-heart-fill"></i>
+        </div>
+        <div>
+          <div class="stat-number">{{ mis_atenciones }}</div>
+          <div class="stat-label">
+            {% if usuario.rol == 'coordinador' or usuario.is_superuser %}Todas{% else %}Mis atenciones{% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
 </div>
 
-{# Accesos rápidos #}
+{# ── Accesos rápidos ── #}
+<h6 class="text-muted text-uppercase fw-600 mb-3" style="font-size:.72rem; letter-spacing:.06em;">Accesos rápidos</h6>
+
 <div class="row g-3">
-    <div class="col-md-6">
-        <div class="card h-100">
-            <div class="card-body">
-                <h5><i class="bi bi-search text-success"></i> Buscar Aprendiz</h5>
-                <p class="text-muted">
-                    Consulta el historial completo de un aprendiz por documento o nombre.
-                </p>
-                <a href="{% url 'lista_aprendices' %}" class="btn btn-success">
-                    Ir a Aprendices
-                </a>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-6">
-        <div class="card h-100">
-            <div class="card-body">
-                <h5><i class="bi bi-plus-circle text-success"></i> Nueva Atención</h5>
-                <p class="text-muted">
-                    Registra una nueva atención psicosocial para un aprendiz.
-                </p>
-                <a href="{% url 'crear_atencion' %}" class="btn btn-success">
-                    Registrar Atención
-                </a>
-            </div>
-        </div>
-    </div>
 
-    {% if usuario.rol == 'coordinador' or usuario.rol == 'admin' or usuario.is_superuser %}
-    <div class="col-md-6">
-        <div class="card h-100">
-            <div class="card-body">
-                <h5><i class="bi bi-bar-chart-line text-success"></i> Dashboard</h5>
-                <p class="text-muted">
-                    Consulta estadísticas consolidadas por profesional y periodo.
-                </p>
-                <a href="{% url 'dashboard' %}" class="btn btn-success">
-                    Ver Dashboard
-                </a>
-            </div>
+  <div class="col-sm-6 col-xl-3">
+    <a href="{% url 'lista_aprendices' %}" class="text-decoration-none">
+      <div class="card action-card h-100">
+        <div class="card-body p-3">
+          <div class="action-icon" style="background:#EFF6FF; color:#2563EB;">
+            <i class="bi bi-search"></i>
+          </div>
+          <div class="fw-600 mb-1" style="color:#1E293B;">Buscar Aprendiz</div>
+          <div class="text-muted small">Consulta historial por documento o nombre</div>
         </div>
-    </div>
-    {% endif %}
+      </div>
+    </a>
+  </div>
 
-    <div class="col-md-6">
-        <div class="card h-100">
-            <div class="card-body">
-                <h5><i class="bi bi-list-check text-success"></i>
-                    {% if usuario.rol == 'coordinador' or usuario.is_superuser %}
-                        Todas las Atenciones
-                    {% else %}
-                        Mis Atenciones
-                    {% endif %}
-                </h5>
-                <p class="text-muted">
-                    Revisa el listado completo de atenciones registradas.
-                </p>
-                <a href="{% url 'mis_atenciones' %}" class="btn btn-success">
-                    Ver Atenciones
-                </a>
-            </div>
+  <div class="col-sm-6 col-xl-3">
+    <a href="{% url 'crear_atencion' %}" class="text-decoration-none">
+      <div class="card action-card h-100">
+        <div class="card-body p-3">
+          <div class="action-icon" style="background:#DCFCE7; color:#16A34A;">
+            <i class="bi bi-plus-circle-fill"></i>
+          </div>
+          <div class="fw-600 mb-1" style="color:#1E293B;">Nueva Atención</div>
+          <div class="text-muted small">Registra una intervención psicosocial</div>
         </div>
-    </div>
+      </div>
+    </a>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <a href="{% url 'mis_atenciones' %}" class="text-decoration-none">
+      <div class="card action-card h-100">
+        <div class="card-body p-3">
+          <div class="action-icon" style="background:#FEF3C7; color:#D97706;">
+            <i class="bi bi-clipboard-pulse-fill"></i>
+          </div>
+          <div class="fw-600 mb-1" style="color:#1E293B;">
+            {% if usuario.rol == 'coordinador' or usuario.is_superuser %}Todas las Atenciones{% else %}Mis Atenciones{% endif %}
+          </div>
+          <div class="text-muted small">Lista completa de atenciones registradas</div>
+        </div>
+      </div>
+    </a>
+  </div>
+
+  {% if usuario.rol == 'coordinador' or usuario.rol == 'admin' or usuario.is_superuser %}
+  <div class="col-sm-6 col-xl-3">
+    <a href="{% url 'dashboard' %}" class="text-decoration-none">
+      <div class="card action-card h-100">
+        <div class="card-body p-3">
+          <div class="action-icon" style="background:#F5F3FF; color:#7C3AED;">
+            <i class="bi bi-bar-chart-line-fill"></i>
+          </div>
+          <div class="fw-600 mb-1" style="color:#1E293B;">Dashboard</div>
+          <div class="text-muted small">Estadísticas por profesional y periodo</div>
+        </div>
+      </div>
+    </a>
+  </div>
+  {% endif %}
+
 </div>
 
 {% endblock %}

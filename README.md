@@ -14,7 +14,8 @@ Aplicación web para que profesionales psicosociales del SENA registren, consult
 |------|-----------|
 | Backend | Python 3.10+ · Django 6.1 |
 | Base de datos | SQLite (incluida, sin instalación adicional) |
-| Frontend | Bootstrap 5.3 · Bootstrap Icons |
+| Frontend | Bootstrap 5.3 · Bootstrap Icons · Inter (Google Fonts) |
+| Exportación | openpyxl 3.1 — genera archivos `.xlsx` |
 | IA | Groq API (llama3-8b-8192) · fallback local sin dependencias externas |
 
 ---
@@ -57,10 +58,17 @@ source venv/bin/activate
 ### 3. Instalar dependencias
 
 ```bash
-pip install django
+pip install -r requirements.txt
 ```
 
-> No hay dependencias externas adicionales. La función de IA usa `urllib` de la biblioteca estándar de Python.
+El archivo `requirements.txt` incluye todas las dependencias necesarias:
+
+```
+django
+openpyxl
+```
+
+> La función de IA usa `urllib` de la biblioteca estándar de Python; no requiere dependencias adicionales.
 
 ### 4. Aplicar migraciones
 
@@ -113,7 +121,8 @@ python manage.py createsuperuser
 - **Resumir caso con IA** — genera un resumen de las observaciones de un aprendiz desde su historial.
 
 ### Solo coordinador / administrador
-- **Dashboard** — totales globales (aprendices, atenciones, seguimientos) y tabla de atenciones por profesional, filtrable por rango de fechas.
+- **Dashboard** — KPIs en tiempo real (aprendices, atenciones, seguimientos, tasa de atención), tabla de atenciones por profesional con barras de progreso, distribución por programa de formación, todo filtrable por rango de fechas con accesos rápidos (mes actual, últimos 30 días, este año).
+- **Exportar Excel** — descarga `.xlsx` con encabezados formateados desde la lista de aprendices y la lista de atenciones.
 
 ### Control de permisos
 - Un profesional solo puede agregar seguimientos a sus propias atenciones.
@@ -129,7 +138,7 @@ hackathon_caso6/
 │
 ├── atenciones/                  # App principal
 │   ├── models.py                # Usuario, Aprendiz, Atencion, Seguimiento
-│   ├── views.py                 # Todas las vistas (login, CRUD, dashboard, IA)
+│   ├── views.py                 # Todas las vistas (login, CRUD, dashboard, IA, exportación)
 │   ├── urls.py                  # Rutas de la app
 │   ├── ia_service.py            # Módulo de resumen con IA (Groq + fallback local)
 │   ├── admin.py                 # Configuración del panel de administración
@@ -142,7 +151,7 @@ hackathon_caso6/
 │   └── urls.py
 │
 ├── templates/
-│   ├── base.html                # Layout base con navbar y mensajes
+│   ├── base.html                # Layout base con navbar, dropdown de usuario y mensajes
 │   ├── registration/
 │   │   └── login.html
 │   └── atenciones/
@@ -155,6 +164,11 @@ hackathon_caso6/
 │       ├── mis_atenciones.html
 │       └── dashboard.html
 │
+├── static/
+│   └── css/
+│       └── custom.css           # Sistema de diseño: tokens, componentes, layout
+│
+├── requirements.txt             # django · openpyxl
 ├── manage.py
 └── README.md
 ```

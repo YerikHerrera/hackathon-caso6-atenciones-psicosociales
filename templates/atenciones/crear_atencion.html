@@ -1,39 +1,103 @@
 {% extends 'base.html' %}
 {% block title %}Nueva Atención{% endblock %}
+
 {% block content %}
-<h2 class="mb-4">Registrar Atención</h2>
-<div class="card">
-    <div class="card-body">
-        <form method="post">
-            {% csrf_token %}
-            <div class="mb-3">
-                <label class="form-label">Aprendiz *</label>
-                <select name="aprendiz_id" class="form-select" required>
-                    <option value="">Seleccione un aprendiz...</option>
-                    {% for a in aprendices %}
-                    <option value="{{ a.pk }}" {% if aprendiz_preseleccionado and aprendiz_preseleccionado.pk == a.pk %}selected{% endif %}>
-                        {{ a.nombre }} ({{ a.documento }})
-                    </option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div class="mb-3">
-                <label class="form-label">Fecha *</label>
-                <input type="date" name="fecha" class="form-control"
-                       value="{{ hoy }}" max="{{ hoy }}" required>
-                <div class="form-text text-muted">No puede ser una fecha futura.</div>
-            </div>
-            <div class="mb-3">
-                <label class="form-label">Motivo de consulta *</label>
-                <input type="text" name="motivo" class="form-control" placeholder="Ej: Dificultades académicas, ansiedad, orientación..." required>
-            </div>
-            <div class="mb-3">
-                <label class="form-label">Observaciones *</label>
-                <textarea name="observaciones" class="form-control" rows="5" required placeholder="Detalle de la atención realizada..."></textarea>
-            </div>
-            <button type="submit" class="btn btn-success">Guardar Atención</button>
-            <a href="{% url 'home' %}" class="btn btn-outline-secondary">Cancelar</a>
-        </form>
-    </div>
+
+<div class="page-header">
+  <h2><i class="bi bi-plus-circle me-2 text-success"></i>Registrar Atención</h2>
+  <a href="{% url 'home' %}" class="btn btn-outline-secondary btn-sm">
+    <i class="bi bi-arrow-left"></i> Volver
+  </a>
 </div>
+
+<div class="row justify-content-center">
+  <div class="col-lg-8 col-xl-7">
+    <div class="card">
+      <div class="card-body p-4">
+        <form method="post" id="formAtencion">
+          {% csrf_token %}
+
+          <div class="mb-3">
+            <label class="form-label" for="aprendiz_id">
+              Aprendiz <span class="text-danger">*</span>
+            </label>
+            <select name="aprendiz_id" id="aprendiz_id" class="form-select" required>
+              <option value="">Seleccione un aprendiz...</option>
+              {% for a in aprendices %}
+              <option value="{{ a.pk }}"
+                {% if aprendiz_preseleccionado and aprendiz_preseleccionado.pk == a.pk %}selected{% endif %}>
+                {{ a.nombre }} — {{ a.documento }}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="fecha">
+              Fecha <span class="text-danger">*</span>
+            </label>
+            <input type="date" id="fecha" name="fecha" class="form-control"
+                   value="{{ hoy }}" max="{{ hoy }}" required>
+            <div class="form-text">
+              <i class="bi bi-info-circle me-1"></i>No puede ser una fecha futura.
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="motivo">
+              Motivo de consulta <span class="text-danger">*</span>
+            </label>
+            <input type="text" id="motivo" name="motivo" class="form-control"
+                   maxlength="200" required
+                   placeholder="Ej: Dificultades académicas, ansiedad, orientación vocacional...">
+            <div class="char-counter" id="motivoCounter">0 / 200</div>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label" for="observaciones">
+              Observaciones <span class="text-danger">*</span>
+            </label>
+            <textarea id="observaciones" name="observaciones" class="form-control"
+                      rows="6" required
+                      placeholder="Describe detalladamente la atención realizada, intervenciones y acuerdos..."></textarea>
+            <div class="char-counter" id="obsCounter">0 caracteres</div>
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-success px-4">
+              <i class="bi bi-check-circle"></i> Guardar Atención
+            </button>
+            <a href="{% url 'home' %}" class="btn btn-outline-secondary px-4">
+              Cancelar
+            </a>
+          </div>
+
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Contador motivo (máx 200)
+  const motivo = document.getElementById('motivo');
+  const motivoCounter = document.getElementById('motivoCounter');
+  motivo.addEventListener('input', function () {
+    const n = this.value.length;
+    motivoCounter.textContent = n + ' / 200';
+    motivoCounter.className = 'char-counter' + (n > 180 ? ' danger' : n > 150 ? ' warning' : '');
+  });
+
+  // Contador observaciones
+  const obs = document.getElementById('observaciones');
+  const obsCounter = document.getElementById('obsCounter');
+  obs.addEventListener('input', function () {
+    const n = this.value.length;
+    obsCounter.textContent = n + ' caracteres';
+    obsCounter.className = 'char-counter' + (n > 1800 ? ' warning' : '');
+  });
+</script>
 {% endblock %}

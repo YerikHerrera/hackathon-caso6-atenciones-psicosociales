@@ -1,126 +1,147 @@
 {% extends 'base.html' %}
-{% block title %}Historial - {{ aprendiz.nombre }}{% endblock %}
+{% block title %}{{ aprendiz.nombre }}{% endblock %}
 
 {% block content %}
 
-{# ------------------------------------------------------------------ #}
-{# Encabezado del aprendiz                                             #}
-{# ------------------------------------------------------------------ #}
-<div class="d-flex justify-content-between align-items-start mb-4">
-    <div>
-        <h2 class="mb-1">{{ aprendiz.nombre }}</h2>
-        <p class="text-muted mb-0">
-            Documento: {{ aprendiz.documento }}
-            · Ficha: {{ aprendiz.ficha|default:"-" }}
-            · {{ aprendiz.programa|default:"" }}
-        </p>
-        <p class="text-muted small mb-0 mt-1">
-            <i class="bi bi-clipboard-pulse"></i>
-            {{ atenciones|length }} atención{% if atenciones|length != 1 %}es{% endif %}
-            &nbsp;·&nbsp;
-            <i class="bi bi-arrow-repeat"></i>
-            {{ total_seguimientos }} seguimiento{% if total_seguimientos != 1 %}s{% endif %}
-        </p>
+{# ── Encabezado ── #}
+<div class="page-header">
+  <div>
+    <h2 class="mb-1">{{ aprendiz.nombre }}</h2>
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+      <span class="badge" style="background:#F1F5F9; color:#475569; font-size:.8rem;">
+        <i class="bi bi-card-text me-1"></i>{{ aprendiz.documento }}
+      </span>
+      {% if aprendiz.ficha %}
+      <span class="badge" style="background:#F1F5F9; color:#475569; font-size:.8rem;">
+        Ficha {{ aprendiz.ficha }}
+      </span>
+      {% endif %}
+      {% if aprendiz.programa %}
+      <span class="badge" style="background:#F1F5F9; color:#475569; font-size:.8rem;">
+        {{ aprendiz.programa }}
+      </span>
+      {% endif %}
+      <span class="text-muted small">
+        <i class="bi bi-clipboard-pulse me-1"></i>{{ atenciones|length }} atención{% if atenciones|length != 1 %}es{% endif %}
+        &nbsp;·&nbsp;
+        <i class="bi bi-arrow-repeat me-1"></i>{{ total_seguimientos }} seguimiento{% if total_seguimientos != 1 %}s{% endif %}
+      </span>
     </div>
-    <div class="d-flex gap-2 flex-wrap justify-content-end">
-        <a href="{% url 'resumir_caso' aprendiz.pk %}"
-            class="btn btn-primary"
-            id="btn-resumir">
-            <i class="bi bi-stars"></i> Resumir caso con IA
-        </a>
-        <a href="{% url 'crear_atencion_aprendiz' aprendiz.pk %}" class="btn btn-success">
-            <i class="bi bi-plus-circle"></i> Nueva Atención
-        </a>
-    </div>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="{% url 'resumir_caso' aprendiz.pk %}" class="btn btn-outline-primary btn-sm" id="btn-resumir">
+      <i class="bi bi-stars"></i> Resumir con IA
+    </a>
+    <a href="{% url 'crear_atencion_aprendiz' aprendiz.pk %}" class="btn btn-success btn-sm">
+      <i class="bi bi-plus-circle"></i> Nueva Atención
+    </a>
+  </div>
 </div>
 
-{# ------------------------------------------------------------------ #}
-{# Bloque de resumen — solo visible cuando existe en el contexto       #}
-{# ------------------------------------------------------------------ #}
+{# ── Resumen IA ── #}
 {% if resumen %}
-<div class="card mb-4" style="border-left: 4px solid #2563EB;">
-    <div class="card-body">
-        <div class="d-flex align-items-center gap-2 mb-2">
-            <i class="bi bi-stars text-primary fs-5"></i>
-            <strong>Resumen del caso</strong>
-            {% if resumen_es_fallback %}
-            <span class="badge bg-warning text-dark ms-auto">Modo local</span>
-            {% else %}
-            <span class="badge bg-primary ms-auto">IA activa</span>
-            {% endif %}
-        </div>
-        <p class="mb-0" style="line-height: 1.7;">{{ resumen }}</p>
-        <small class="text-muted d-block mt-2">
-            Generado a partir de {{ atenciones|length }} atención(es). Solo para apoyo interno.
-        </small>
-    </div>
+<div class="ia-callout mb-4">
+  <div class="ia-header">
+    <i class="bi bi-stars text-primary fs-5"></i>
+    <span class="ia-title">Resumen del caso · IA</span>
+    {% if resumen_es_fallback %}
+    <span class="badge bg-warning text-dark ms-auto">Modo local</span>
+    {% else %}
+    <span class="badge ms-auto" style="background:#EFF6FF; color:#2563EB;">IA activa</span>
+    {% endif %}
+  </div>
+  <p class="mb-0" style="line-height:1.75; color:#1E293B;">{{ resumen }}</p>
+  <div class="mt-2 text-muted" style="font-size:.75rem;">
+    <i class="bi bi-info-circle me-1"></i>
+    Basado en {{ atenciones|length }} atención(es). Solo para apoyo interno.
+  </div>
 </div>
 {% endif %}
 
-{# ------------------------------------------------------------------ #}
-{# Historial de atenciones                                             #}
-{# ------------------------------------------------------------------ #}
+{# ── Historial ── #}
 {% for atencion in atenciones %}
 <div class="card mb-3">
-    <div class="card-header d-flex justify-content-between align-items-center">
-        <div>
-            <strong>{{ atencion.fecha }}</strong> — {{ atencion.motivo }}
-            <br>
-            <small class="text-muted">
-                Profesional: {{ atencion.profesional.get_full_name|default:atencion.profesional.username }}
-            </small>
-        </div>
-
-        {% if user.is_superuser or user.rol == 'coordinador' or user.rol == 'admin' or atencion.profesional == user %}
-            <a href="{% url 'crear_seguimiento' atencion.pk %}"
-               class="btn btn-sm btn-outline-success">
-                + Seguimiento
-            </a>
-        {% else %}
-            <span class="badge bg-secondary"
-                  title="Solo puedes agregar seguimientos a tus propias atenciones">
-                <i class="bi bi-lock"></i> Sin permiso
-            </span>
-        {% endif %}
+  <div class="card-header d-flex justify-content-between align-items-start py-3 px-3"
+       style="background:#F8FAFC; border-bottom:1px solid #E2E8F0;">
+    <div>
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <span class="badge" style="background:#EFF6FF; color:#2563EB; font-size:.8rem;">
+          <i class="bi bi-calendar3 me-1"></i>{{ atencion.fecha }}
+        </span>
+        <span class="fw-600" style="color:#1E293B;">{{ atencion.motivo }}</span>
+      </div>
+      <div class="d-flex align-items-center gap-1">
+        <span class="avatar-circle" style="width:22px;height:22px;font-size:.65rem;">
+          {{ atencion.profesional.first_name|first|upper|default:atencion.profesional.username|first|upper }}
+        </span>
+        <small class="text-muted">
+          {{ atencion.profesional.get_full_name|default:atencion.profesional.username }}
+        </small>
+      </div>
     </div>
 
-    <div class="card-body">
-        <p class="mb-2"><strong>Observaciones:</strong></p>
-        <p class="mb-3">{{ atencion.observaciones }}</p>
+    {% if user.is_superuser or user.rol == 'coordinador' or user.rol == 'admin' or atencion.profesional == user %}
+    <a href="{% url 'crear_seguimiento' atencion.pk %}" class="btn btn-sm btn-outline-success">
+      <i class="bi bi-plus"></i> Seguimiento
+    </a>
+    {% else %}
+    <span class="badge" style="background:#F1F5F9; color:#94A3B8;" title="Solo puedes agregar seguimientos a tus propias atenciones">
+      <i class="bi bi-lock-fill me-1"></i>Sin permiso
+    </span>
+    {% endif %}
+  </div>
 
-        {% if atencion.seguimientos.all %}
-        <hr>
-        <h6 class="text-success">Seguimientos</h6>
-        {% for seg in atencion.seguimientos.all %}
-        <div class="border-start border-3 border-success ps-3 mb-2">
-            <small class="text-muted">
-                {{ seg.fecha }}
-                · {{ seg.profesional.get_full_name|default:seg.profesional.username }}
-            </small>
-            <p class="mb-0">{{ seg.observaciones }}</p>
-        </div>
-        {% endfor %}
-        {% endif %}
+  <div class="card-body p-3">
+    <p class="mb-0" style="line-height:1.7; white-space:pre-wrap;">{{ atencion.observaciones }}</p>
+
+    {% if atencion.seguimientos.all %}
+    <hr class="my-3" style="border-color:#F1F5F9;">
+    <div class="d-flex align-items-center gap-1 mb-2">
+      <i class="bi bi-arrow-repeat text-success"></i>
+      <span class="fw-600 small text-success">Seguimientos</span>
     </div>
+    {% for seg in atencion.seguimientos.all %}
+    <div class="seguimiento-item">
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <span class="badge" style="background:#DCFCE7; color:#15803D; font-size:.75rem;">
+          {{ seg.fecha }}
+        </span>
+        <small class="text-muted">
+          {{ seg.profesional.get_full_name|default:seg.profesional.username }}
+        </small>
+      </div>
+      <p class="mb-0 small" style="line-height:1.65;">{{ seg.observaciones }}</p>
+    </div>
+    {% endfor %}
+    {% endif %}
+  </div>
 </div>
 {% empty %}
-<div class="alert alert-info">
-    Este aprendiz aún no tiene atenciones registradas.
+<div class="card">
+  <div class="empty-state">
+    <i class="bi bi-clipboard-x"></i>
+    <p>Este aprendiz aún no tiene atenciones registradas.</p>
+    <a href="{% url 'crear_atencion_aprendiz' aprendiz.pk %}" class="btn btn-sm btn-success">
+      <i class="bi bi-plus-circle"></i> Registrar primera atención
+    </a>
+  </div>
 </div>
 {% endfor %}
 
 <a href="{% url 'lista_aprendices' %}" class="btn btn-outline-secondary mt-2">
-    ← Volver
+  <i class="bi bi-arrow-left"></i> Volver
 </a>
 
-{# ------------------------------------------------------------------ #}
-{# Spinner durante la carga del resumen                                #}
-{# ------------------------------------------------------------------ #}
-<script>
-document.getElementById('btn-resumir').addEventListener('click', function (e) {
-    this.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status"></span> Generando resumen…';
-    this.classList.add('disabled');
-});
-</script>
+{% endblock %}
 
+{% block extra_js %}
+<script>
+  const btn = document.getElementById('btn-resumir');
+  if (btn) {
+    btn.addEventListener('click', function () {
+      this.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Generando…';
+      this.classList.add('disabled');
+    });
+  }
+</script>
 {% endblock %}

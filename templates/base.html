@@ -1,92 +1,130 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Atenciones Psicosociales{% endblock %} | Unleashed Hackathon</title>
-    
-    {% load static %}
-    
-    <!-- Bootstrap -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    
-    <!-- Fuente -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    
-    <!-- CSS personalizado -->
-    <link rel="stylesheet" href="{% static 'css/custom.css' %}">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Atenciones Psicosociales{% endblock %} · SENA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  {% load static %}
+  <link href="{% static 'css/custom.css' %}" rel="stylesheet">
 </head>
 <body>
-    {% if user.is_authenticated %}
-    <nav class="navbar navbar-expand-lg navbar-dark mb-4">
-        <div class="container">
-            <a class="navbar-brand fw-bold" href="{% url 'home' %}">
-                <i class="bi bi-heart-pulse"></i> Bienestar Psicosocial
-            </a>
-            <button class="navbar-toggler" type="button"
-                    data-bs-toggle="collapse" data-bs-target="#nav">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="collapse navbar-collapse" id="nav">
-                <ul class="navbar-nav me-auto">
-                    {% with url_name=request.resolver_match.url_name %}
-                    <li class="nav-item">
-                        <a class="nav-link {% if url_name == 'lista_aprendices' or url_name == 'detalle_aprendiz' or url_name == 'crear_aprendiz' %}active{% endif %}"
-                           href="{% url 'lista_aprendices' %}">
-                            Aprendices
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {% if url_name == 'crear_atencion' or url_name == 'crear_atencion_aprendiz' %}active{% endif %}"
-                           href="{% url 'crear_atencion' %}">
-                            Nueva Atención
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {% if url_name == 'mis_atenciones' %}active{% endif %}"
-                           href="{% url 'mis_atenciones' %}">
-                            {% if user.rol == 'coordinador' or user.is_superuser %}
-                                Todas las Atenciones
-                            {% else %}
-                                Mis Atenciones
-                            {% endif %}
-                        </a>
-                    </li>
-                    {% if user.rol == 'coordinador' or user.rol == 'admin' or user.is_superuser %}
-                    <li class="nav-item">
-                        <a class="nav-link {% if url_name == 'dashboard' %}active{% endif %}"
-                           href="{% url 'dashboard' %}">
-                            Dashboard
-                        </a>
-                    </li>
-                    {% endif %}
-                    {% endwith %}
-                </ul>
-                <span class="navbar-text text-white me-3">
-                    <i class="bi bi-person-circle"></i>
-                    {{ user.get_full_name|default:user.username }}
-                    <small class="opacity-75">({{ user.get_rol_display }})</small>
-                </span>
-                <a href="{% url 'logout' %}" class="btn btn-outline-light btn-sm">Salir</a>
-            </div>
-        </div>
-    </nav>
-    {% endif %}
 
-    <div class="container pb-5">
-        {% if messages %}
-            {% for message in messages %}
-            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
-                {{ message }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            </div>
-            {% endfor %}
+{# ── Navbar ── #}
+{% if user.is_authenticated %}
+<nav class="navbar navbar-expand-lg sticky-top">
+  <div class="container">
+
+    {# Marca #}
+    <a class="navbar-brand" href="{% url 'home' %}">
+      <i class="bi bi-heart-pulse-fill"></i>
+      Bienestar Psicosocial
+    </a>
+
+    <button class="navbar-toggler border-0" type="button"
+            data-bs-toggle="collapse" data-bs-target="#mainNav">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="mainNav">
+
+      {# Ítems de navegación #}
+      {% with cur=request.resolver_match.url_name %}
+      <ul class="navbar-nav me-auto gap-1">
+        <li class="nav-item">
+          <a class="nav-link {% if cur in 'lista_aprendices detalle_aprendiz crear_aprendiz resumir_caso' %}active{% endif %}"
+             href="{% url 'lista_aprendices' %}">
+            <i class="bi bi-people"></i> Aprendices
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {% if cur in 'crear_atencion crear_atencion_aprendiz' %}active{% endif %}"
+             href="{% url 'crear_atencion' %}">
+            <i class="bi bi-plus-circle"></i> Nueva Atención
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {% if cur == 'mis_atenciones' %}active{% endif %}"
+             href="{% url 'mis_atenciones' %}">
+            <i class="bi bi-clipboard-pulse"></i>
+            {% if user.rol == 'coordinador' or user.is_superuser %}Atenciones{% else %}Mis Atenciones{% endif %}
+          </a>
+        </li>
+        {% if user.rol == 'coordinador' or user.rol == 'admin' or user.is_superuser %}
+        <li class="nav-item">
+          <a class="nav-link {% if cur == 'dashboard' %}active{% endif %}"
+             href="{% url 'dashboard' %}">
+            <i class="bi bi-bar-chart-line"></i> Dashboard
+          </a>
+        </li>
         {% endif %}
+      </ul>
+      {% endwith %}
 
-        {% block content %}{% endblock %}
+      {# Avatar + dropdown del usuario #}
+      <div class="user-dropdown dropdown ms-auto">
+        <button class="dropdown-toggle d-flex align-items-center gap-2"
+                data-bs-toggle="dropdown" aria-expanded="false">
+          <span class="avatar-circle">
+            {{ user.first_name|first|upper|default:user.username|first|upper }}
+          </span>
+          <span class="d-none d-sm-inline">
+            {{ user.get_full_name|default:user.username }}
+          </span>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end">
+          <li>
+            <span class="dropdown-item disabled" style="opacity:0.6; font-size:0.78rem;">
+              <i class="bi bi-shield-check"></i>
+              {{ user.get_rol_display }}
+            </span>
+          </li>
+          <li><hr class="dropdown-divider"></li>
+          <li>
+            {# POST logout — evita GET inseguro #}
+            <form method="post" action="{% url 'logout' %}" class="d-inline">
+              {% csrf_token %}
+              <button type="submit" class="dropdown-item text-danger">
+                <i class="bi bi-box-arrow-right"></i> Cerrar sesión
+              </button>
+            </form>
+          </li>
+        </ul>
+      </div>
+
     </div>
+  </div>
+</nav>
+{% endif %}
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+{# ── Contenido principal ── #}
+<main class="container py-4">
+
+  {# Mensajes flash #}
+  {% if messages %}
+  <div class="mb-3">
+    {% for msg in messages %}
+    <div class="alert alert-{{ msg.tags }} alert-dismissible fade show d-flex align-items-center gap-2" role="alert">
+      {% if msg.tags == 'success' %}<i class="bi bi-check-circle-fill"></i>
+      {% elif msg.tags == 'error' or msg.tags == 'danger' %}<i class="bi bi-exclamation-circle-fill"></i>
+      {% elif msg.tags == 'warning' %}<i class="bi bi-exclamation-triangle-fill"></i>
+      {% else %}<i class="bi bi-info-circle-fill"></i>{% endif %}
+      <span>{{ msg }}</span>
+      <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert"></button>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% block content %}{% endblock %}
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+{% block extra_js %}{% endblock %}
 </body>
 </html>

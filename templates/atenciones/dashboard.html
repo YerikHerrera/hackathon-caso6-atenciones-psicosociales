@@ -2,116 +2,316 @@
 {% block title %}Dashboard{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h2 class="mb-0">Dashboard de Gestión</h2>
-    {% if filtro_activo %}
-        <span class="badge bg-primary fs-6">Personalizado</span>
-    {% else %}
-        <span class="badge bg-secondary fs-6">Mes actual</span>
-    {% endif %}
+
+{# ── Cabecera ── #}
+<nav aria-label="breadcrumb" class="mb-1">
+  <ol class="breadcrumb" style="font-size:.8rem;">
+    <li class="breadcrumb-item"><a href="{% url 'home' %}" class="text-muted text-decoration-none">Inicio</a></li>
+    <li class="breadcrumb-item active text-muted">Dashboard</li>
+  </ol>
+</nav>
+
+<div class="mb-4">
+  <h2 class="mb-1">Dashboard de Gestión</h2>
+  <p class="text-muted small mb-0">Monitoreo y estadísticas del servicio de atención</p>
 </div>
 
-{# ------------------------------------------------------------------ #}
-{# Formulario de filtro por periodo                                    #}
-{# ------------------------------------------------------------------ #}
+{# ── Barra de filtros ── #}
 <div class="card mb-4">
-    <div class="card-body">
-        <form method="get" class="row g-2 align-items-end">
-            <div class="col-sm-auto">
-                <label class="form-label mb-1 small fw-semibold">Desde</label>
-                <input type="date" name="fecha_inicio" class="form-control"
-                       value="{{ fecha_inicio }}" max="{{ hoy }}">
-            </div>
-            <div class="col-sm-auto">
-                <label class="form-label mb-1 small fw-semibold">Hasta</label>
-                <input type="date" name="fecha_fin" class="form-control"
-                       value="{{ fecha_fin }}" max="{{ hoy }}">
-            </div>
-            <div class="col-sm-auto d-flex gap-2">
-                <button type="submit" class="btn btn-success">
-                    <i class="bi bi-funnel"></i> Filtrar
-                </button>
-                <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary">
-                    <i class="bi bi-x-circle"></i> Limpiar
-                </a>
-            </div>
-        </form>
-    </div>
+  <div class="card-body p-3">
+    <form method="get" class="d-flex flex-wrap align-items-end gap-2">
+
+      <div class="d-flex align-items-center gap-2 me-1">
+        <span class="text-muted small fw-500 text-nowrap">Rango de fechas:</span>
+      </div>
+
+      <div class="d-flex align-items-center gap-1">
+        <span class="text-muted small">Desde:</span>
+        <input type="date" name="fecha_inicio" class="form-control form-control-sm"
+               value="{{ fecha_inicio_iso }}" max="{{ hoy }}" style="width:150px;">
+      </div>
+
+      <div class="d-flex align-items-center gap-1">
+        <span class="text-muted small">Hasta:</span>
+        <input type="date" name="fecha_fin" class="form-control form-control-sm"
+               value="{{ fecha_fin_iso }}" max="{{ hoy }}" style="width:150px;">
+      </div>
+
+      {# Accesos rápidos de periodo #}
+      <div class="d-flex gap-1 ms-1">
+        <a href="?preset=mes" class="btn btn-outline-secondary btn-sm
+           {% if not filtro_activo %}active{% endif %}"
+           style="font-size:.78rem;">Mes actual</a>
+        <a href="?preset=30d" class="btn btn-outline-secondary btn-sm"
+           style="font-size:.78rem;">Últimos 30 días</a>
+        <a href="?preset=anio" class="btn btn-outline-secondary btn-sm"
+           style="font-size:.78rem;">Este año</a>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-sm">
+        <i class="bi bi-funnel-fill"></i> Filtrar
+      </button>
+      <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary btn-sm">
+        Limpiar filtros
+      </a>
+
+      <div class="ms-auto">
+        <a href="{% url 'exportar_atenciones_xlsx' %}" class="btn btn-outline-secondary btn-sm">
+          <i class="bi bi-file-earmark-arrow-down"></i> Descargar reporte
+        </a>
+      </div>
+
+    </form>
+  </div>
 </div>
 
-{# ------------------------------------------------------------------ #}
-{# Tarjetas de totales globales (siempre sin filtro de periodo)        #}
-{# ------------------------------------------------------------------ #}
+{# ── Tarjetas KPI — fila superior ── #}
 <div class="row g-3 mb-4">
-    <div class="col-md-4">
-        <div class="card stat-card">
-            <div class="card-body text-center">
-                <h6 class="text-muted">Aprendices registrados</h6>
-                <h2 class="mb-0">{{ total_aprendices }}</h2>
+
+  {# Aprendices registrados #}
+  <div class="col-sm-6 col-xl-3">
+    <div class="card h-100">
+      <div class="card-body p-3">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="text-muted small mb-2">Aprendices registrados</div>
+            <div class="stat-number mb-1">{{ total_aprendices }}</div>
+            <div class="text-muted" style="font-size:.78rem;">
+              <span class="text-success fw-500">{{ aprendices_atendidos }} atendidos</span>
+              en el periodo
             </div>
+          </div>
+          <div class="stat-icon" style="background:#EFF6FF; color:#2563EB;">
+            <i class="bi bi-people-fill"></i>
+          </div>
         </div>
+      </div>
     </div>
-    <div class="col-md-4">
-        <div class="card stat-card">
-            <div class="card-body text-center">
-                <h6 class="text-muted">Total atenciones</h6>
-                <h2 class="mb-0">{{ total_atenciones }}</h2>
+  </div>
+
+  {# Total atenciones #}
+  <div class="col-sm-6 col-xl-3">
+    <div class="card h-100">
+      <div class="card-body p-3">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="text-muted small mb-2">Total atenciones</div>
+            <div class="stat-number mb-1">{{ total_atenciones }}</div>
+            <div class="text-muted" style="font-size:.78rem;">
+              <span class="fw-500" style="color:#2563EB;">{{ atenciones_periodo }}</span>
+              en el periodo
             </div>
+          </div>
+          <div class="stat-icon" style="background:#DCFCE7; color:#16A34A;">
+            <i class="bi bi-clipboard2-pulse-fill"></i>
+          </div>
         </div>
+      </div>
     </div>
-    <div class="col-md-4">
-        <div class="card stat-card">
-            <div class="card-body text-center">
-                <h6 class="text-muted">Total seguimientos</h6>
-                <h2 class="mb-0">{{ total_seguimientos }}</h2>
+  </div>
+
+  {# Total seguimientos #}
+  <div class="col-sm-6 col-xl-3">
+    <div class="card h-100">
+      <div class="card-body p-3">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="text-muted small mb-2">Total seguimientos</div>
+            <div class="stat-number mb-1">{{ total_seguimientos }}</div>
+            <div class="text-muted" style="font-size:.78rem;">En proceso</div>
+          </div>
+          <div class="stat-icon" style="background:#F5F3FF; color:#7C3AED;">
+            <i class="bi bi-arrow-repeat"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# Tasa de atención #}
+  <div class="col-sm-6 col-xl-3">
+    <div class="card h-100">
+      <div class="card-body p-3">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="text-muted small mb-2">Tasa de atención</div>
+            <div class="stat-number mb-1" style="color:#D97706;">{{ tasa_atencion }}%</div>
+            <div class="text-muted" style="font-size:.78rem;">
+              {{ aprendices_atendidos }} de {{ total_aprendices }} aprendices
             </div>
+          </div>
+          <div class="stat-icon" style="background:#FEF3C7; color:#D97706;">
+            <i class="bi bi-graph-up-arrow"></i>
+          </div>
         </div>
+        {# Mini barra de progreso de tasa #}
+        <div class="progress mt-3" style="height:5px; border-radius:3px;">
+          <div class="progress-bar" role="progressbar"
+               style="width:{{ tasa_atencion }}%; background:#D97706;"
+               aria-valuenow="{{ tasa_atencion }}" aria-valuemin="0" aria-valuemax="100">
+          </div>
+        </div>
+      </div>
     </div>
+  </div>
+
 </div>
 
-{# ------------------------------------------------------------------ #}
-{# Tabla de atenciones por profesional (filtrada por periodo)          #}
-{# ------------------------------------------------------------------ #}
-<div class="card">
-    <div class="card-header d-flex justify-content-between align-items-center">
-        <strong>Atenciones por Profesional</strong>
-        <small class="text-muted">
+{# ── Fila principal: tabla izquierda + distribución derecha ── #}
+<div class="row g-3">
+
+  {# ── Atenciones por Profesional ── #}
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-body p-3">
+
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <span class="fw-700" style="color:#1E293B; font-size:.95rem;">
+            Atenciones por Profesional
+          </span>
+          <span class="text-muted" style="font-size:.75rem;">
             Periodo: {{ fecha_inicio }} – {{ fecha_fin }}
-        </small>
-    </div>
-    <div class="card-body p-0">
-        <table class="table table-hover mb-0">
-            <thead class="table-light">
-                <tr>
-                    <th>Profesional</th>
-                    <th class="text-center" style="width:140px">Atenciones</th>
-                </tr>
+          </span>
+        </div>
+
+        {% if por_profesional %}
+        <div class="table-responsive">
+          <table class="table mb-0" style="font-size:.875rem;">
+            <thead>
+              <tr>
+                <th style="font-size:.72rem; color:#64748B; font-weight:600; text-transform:uppercase; letter-spacing:.04em; padding:.5rem 0;">
+                  Profesional
+                </th>
+                <th style="font-size:.72rem; color:#64748B; font-weight:600; text-transform:uppercase; letter-spacing:.04em; padding:.5rem .75rem; width:110px;">
+                  Atenciones
+                </th>
+                <th style="font-size:.72rem; color:#64748B; font-weight:600; text-transform:uppercase; letter-spacing:.04em; padding:.5rem 0; width:40%;">
+                  Progreso
+                </th>
+              </tr>
             </thead>
             <tbody>
-                {% for p in por_profesional %}
-                <tr>
-                    <td>
-                        {% if p.profesional__first_name or p.profesional__last_name %}
-                            {{ p.profesional__first_name }} {{ p.profesional__last_name }}
-                            <small class="text-muted">({{ p.profesional__username }})</small>
-                        {% else %}
-                            {{ p.profesional__username }}
-                        {% endif %}
-                    </td>
-                    <td class="text-center">
-                        <span class="badge bg-success fs-6">{{ p.total }}</span>
-                    </td>
-                </tr>
-                {% empty %}
-                <tr>
-                    <td colspan="2" class="text-center text-muted py-4">
-                        Sin atenciones en el periodo seleccionado.
-                    </td>
-                </tr>
-                {% endfor %}
+              {% for p in por_profesional %}
+              <tr style="border-bottom: 1px solid #F1F5F9;">
+                <td style="padding:.75rem 0; border:none; vertical-align:middle;">
+                  <div class="d-flex align-items-center gap-2">
+                    <span class="avatar-circle">
+                      {{ p.profesional__first_name|first|upper|default:p.profesional__username|first|upper }}
+                    </span>
+                    <div>
+                      {% if p.profesional__first_name or p.profesional__last_name %}
+                      <div class="fw-500" style="line-height:1.2;">
+                        {{ p.profesional__first_name }} {{ p.profesional__last_name }}
+                      </div>
+                      <div class="text-muted" style="font-size:.75rem;">{{ p.profesional__username }}</div>
+                      {% else %}
+                      <div class="fw-500">{{ p.profesional__username }}</div>
+                      {% endif %}
+                    </div>
+                  </div>
+                </td>
+                <td style="padding:.75rem .75rem; border:none; vertical-align:middle;">
+                  <span class="badge" style="background:#EFF6FF; color:#2563EB; font-size:.8rem; padding:.35em .65em;">
+                    {{ p.total }} atención{% if p.total != 1 %}es{% endif %}
+                  </span>
+                </td>
+                <td style="padding:.75rem 0; border:none; vertical-align:middle;">
+                  <div class="d-flex align-items-center gap-2">
+                    <div class="progress flex-grow-1" style="height:8px; border-radius:4px; background:#F1F5F9;">
+                      <div class="progress-bar" role="progressbar"
+                           style="width:{{ p.porcentaje }}%; background: linear-gradient(90deg,#2563EB,#7C3AED); border-radius:4px;"
+                           aria-valuenow="{{ p.porcentaje }}" aria-valuemin="0" aria-valuemax="100">
+                      </div>
+                    </div>
+                    <span class="text-muted" style="font-size:.75rem; min-width:34px; text-align:right;">
+                      {{ p.porcentaje }}%
+                    </span>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
             </tbody>
-        </table>
+          </table>
+        </div>
+        {% else %}
+        <div class="empty-state py-4">
+          <i class="bi bi-bar-chart"></i>
+          <p>Sin atenciones en el periodo seleccionado.</p>
+        </div>
+        {% endif %}
+
+      </div>
     </div>
+  </div>
+
+  {# ── Distribución por Programa ── #}
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-body p-3">
+
+        <div class="fw-700 mb-3" style="color:#1E293B; font-size:.95rem;">
+          Distribución por Programa
+        </div>
+
+        {% if por_programa %}
+        <div class="d-flex flex-column gap-3">
+          {% for prog in por_programa %}
+          <div>
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <span class="fw-500" style="font-size:.85rem; color:#1E293B;">
+                {{ prog.nombre }}
+              </span>
+              <span class="text-muted" style="font-size:.78rem; white-space:nowrap; margin-left:.5rem;">
+                {{ prog.total }} atención{% if prog.total != 1 %}es{% endif %}
+              </span>
+            </div>
+            <div class="progress" style="height:8px; border-radius:4px; background:#F1F5F9;">
+              <div class="progress-bar" role="progressbar"
+                   style="width:{{ prog.porcentaje }}%; background:#2563EB; border-radius:4px;"
+                   aria-valuenow="{{ prog.porcentaje }}" aria-valuemin="0" aria-valuemax="100">
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state py-4">
+          <i class="bi bi-pie-chart"></i>
+          <p>Sin datos de programas para el periodo.</p>
+        </div>
+        {% endif %}
+
+      </div>
+    </div>
+  </div>
+
 </div>
 
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Presets de periodo: redirigen con los params correctos
+(function () {
+  const presetLinks = document.querySelectorAll('a[href^="?preset="]');
+  const today = new Date();
+  const fmt = d => d.toISOString().slice(0, 10);
+
+  presetLinks.forEach(link => {
+    const preset = link.href.split('preset=')[1];
+    let inicio, fin = fmt(today);
+
+    if (preset === 'mes') {
+      inicio = fmt(new Date(today.getFullYear(), today.getMonth(), 1));
+    } else if (preset === '30d') {
+      const d = new Date(today); d.setDate(d.getDate() - 29);
+      inicio = fmt(d);
+    } else if (preset === 'anio') {
+      inicio = fmt(new Date(today.getFullYear(), 0, 1));
+    }
+
+    link.href = `?fecha_inicio=${inicio}&fecha_fin=${fin}`;
+  });
+})();
+</script>
 {% endblock %}

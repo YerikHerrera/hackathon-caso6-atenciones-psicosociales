@@ -1,12 +1,17 @@
-from django.shortcuts import render, redirect, get_object_or_404
+﻿from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth import login, authenticate
 from django.contrib import messages
 from django.db.models import Q, Count
+from django.core.paginator import Paginator
+from django.http import HttpResponse
 from django.utils import timezone
 from .models import Aprendiz, Atencion, Seguimiento, Usuario
 from . import ia_service
 from datetime import date
+import io
+import openpyxl
+from openpyxl.styles import Font, PatternFill, Alignment
 
 
 # ---------------------------------------------------------------------------
@@ -75,12 +80,17 @@ def home(request):
 @login_required
 def lista_aprendices(request):
     q = request.GET.get('q', '').strip()
-    aprendices = Aprendiz.objects.all()
+    qs = Aprendiz.objects.all().order_by('nombre')
     if q:
-        aprendices = aprendices.filter(
+        qs = qs.filter(
             Q(documento__icontains=q) | Q(nombre__icontains=q) | Q(ficha__icontains=q)
         )
-    return render(request, 'atenciones/lista_aprendices.html', {'aprendices': aprendices, 'q': q})
+    paginator = Paginator(qs, 10)
+    page_obj  = paginator.get_page(request.GET.get('page'))
+    return render(request, 'atenciones/lista_aprendices.html', {
+        'page_obj': page_obj,
+        'q': q,
+    })
 
 
 @login_required
@@ -252,15 +262,18 @@ def crear_seguimiento(request, atencion_id):
 @login_required
 def mis_atenciones(request):
     if _es_coordinador_o_admin(request.user):
-        atenciones = Atencion.objects.all().select_related('aprendiz', 'profesional')
+        qs    = Atencion.objects.all().select_related('aprendiz', 'profesional')
         titulo = 'Todas las atenciones'
     else:
-        atenciones = Atencion.objects.filter(profesional=request.user).select_related('aprendiz')
+        qs    = Atencion.objects.filter(profesional=request.user).select_related('aprendiz')
         titulo = 'Mis atenciones'
 
+    paginator = Paginator(qs, 10)
+    page_obj  = paginator.get_page(request.GET.get('page'))
+
     return render(request, 'atenciones/mis_atenciones.html', {
-        'atenciones': atenciones,
-        'titulo': titulo,
+        'page_obj': page_obj,
+        'titulo':   titulo,
     })
 
 
@@ -311,24 +324,68 @@ def dashboard(request):
         fecha_fin     = hoy
         filtro_activo = False
 
-    # --- Query de agrupación filtrada por periodo ---
-    por_profesional = (
-        Atencion.objects
-        .filter(fecha__range=(fecha_inicio, fecha_fin))
+    # --- Atenciones en el periodo ---
+    atenciones_periodo = Atencion.objects.filter(fecha__range=(fecha_inicio, fecha_fin))
+
+    # --- Agrupación por profesional (periodo) ---
+    por_profesional_qs = (
+        atenciones_periodo
         .values('profesional__first_name', 'profesional__last_name', 'profesional__username')
         .annotate(total=Count('id'))
         .order_by('-total')
     )
+    por_profesional = list(por_profesional_qs)
+
+    # Calcular porcentaje de progreso relativo al máximo del periodo
+    max_atenciones = por_profesional[0]['total'] if por_profesional else 1
+    for p in por_profesional:
+        p['porcentaje'] = round(p['total'] * 100 / max_atenciones)
+
+    # --- Distribución por programa (periodo) ---
+    por_programa = (
+        atenciones_periodo
+        .values('aprendiz__programa')
+        .annotate(total=Count('id'))
+        .order_by('-total')
+    )
+    por_programa = list(por_programa)
+    max_programa = por_programa[0]['total'] if por_programa else 1
+    for p in por_programa:
+        p['porcentaje'] = round(p['total'] * 100 / max_programa)
+        p['nombre'] = p['aprendiz__programa'] or 'Sin programa'
+
+    # --- Tasa de atención: aprendices atendidos vs total ---
+    total_aprendices = Aprendiz.objects.count()
+    aprendices_atendidos = (
+        atenciones_periodo
+        .values('aprendiz')
+        .distinct()
+        .count()
+    )
+    tasa = round(aprendices_atendidos * 100 / total_aprendices) if total_aprendices else 0
+
+    # --- Totales globales (sin filtro de periodo) ---
+    total_atenciones_global  = Atencion.objects.count()
+    total_seguimientos_global = Seguimiento.objects.count()
 
     context = {
-        'total_aprendices':  Aprendiz.objects.count(),
-        'total_atenciones':  Atencion.objects.count(),
-        'total_seguimientos': Seguimiento.objects.count(),
-        'por_profesional':   por_profesional,
-        'fecha_inicio':      fecha_inicio.isoformat(),
-        'fecha_fin':         fecha_fin.isoformat(),
-        'hoy':               hoy.isoformat(),
-        'filtro_activo':     filtro_activo,
+        # Totales globales (tarjetas superiores)
+        'total_aprendices':       total_aprendices,
+        'total_atenciones':       total_atenciones_global,
+        'total_seguimientos':     total_seguimientos_global,
+        # Datos del periodo
+        'por_profesional':        por_profesional,
+        'por_programa':           por_programa,
+        'atenciones_periodo':     atenciones_periodo.count(),
+        'aprendices_atendidos':   aprendices_atendidos,
+        'tasa_atencion':          tasa,
+        # Filtro
+        'fecha_inicio':           fecha_inicio.strftime('%d/%m/%Y'),
+        'fecha_inicio_iso':       fecha_inicio.isoformat(),
+        'fecha_fin':              fecha_fin.strftime('%d/%m/%Y'),
+        'fecha_fin_iso':          fecha_fin.isoformat(),
+        'hoy':                    hoy.isoformat(),
+        'filtro_activo':          filtro_activo,
     }
     return render(request, 'atenciones/dashboard.html', context)
 
@@ -378,3 +435,123 @@ def resumir_caso(request, pk):
         'resumen': resumen,
         'resumen_es_fallback': es_fallback,
     })
+
+
+# ---------------------------------------------------------------------------
+# Exportación Excel (.xlsx)
+# ---------------------------------------------------------------------------
+
+def _xlsx_response(filename):
+    """Devuelve un HttpResponse configurado para descarga de .xlsx."""
+    response = HttpResponse(
+        content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    )
+    response['Content-Disposition'] = f'attachment; filename="{filename}"'
+    return response
+
+
+def _apply_header_style(ws, headers, col_widths):
+    """Escribe la fila de encabezados con fondo verde y texto blanco en negrita."""
+    header_font = Font(bold=True, color='FFFFFF', size=11)
+    header_fill = PatternFill('solid', fgColor='16A34A')
+    header_align = Alignment(horizontal='center', vertical='center')
+
+    for col_idx, header in enumerate(headers, start=1):
+        cell = ws.cell(row=1, column=col_idx, value=header)
+        cell.font = header_font
+        cell.fill = header_fill
+        cell.alignment = header_align
+
+    for col_idx, width in enumerate(col_widths, start=1):
+        ws.column_dimensions[ws.cell(row=1, column=col_idx).column_letter].width = width
+
+    ws.row_dimensions[1].height = 20
+
+
+@login_required
+def exportar_aprendices_xlsx(request):
+    q  = request.GET.get('q', '').strip()
+    qs = Aprendiz.objects.all().order_by('nombre')
+    if q:
+        qs = qs.filter(
+            Q(documento__icontains=q) | Q(nombre__icontains=q) | Q(ficha__icontains=q)
+        )
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = 'Aprendices'
+    ws.freeze_panes = 'A2'  # fijar fila de encabezado
+
+    headers    = ['Documento', 'Nombre', 'Ficha', 'Programa', 'Registrado en']
+    col_widths = [18, 36, 14, 36, 16]
+    _apply_header_style(ws, headers, col_widths)
+
+    data_font  = Font(size=10)
+    data_align = Alignment(vertical='center', wrap_text=False)
+
+    for row_idx, a in enumerate(qs, start=2):
+        row = [
+            a.documento,
+            a.nombre,
+            a.ficha or '',
+            a.programa or '',
+            a.creado_en.strftime('%d/%m/%Y'),
+        ]
+        for col_idx, value in enumerate(row, start=1):
+            cell = ws.cell(row=row_idx, column=col_idx, value=value)
+            cell.font = data_font
+            cell.alignment = data_align
+
+    buffer = io.BytesIO()
+    wb.save(buffer)
+    buffer.seek(0)
+
+    response = _xlsx_response('aprendices.xlsx')
+    response.write(buffer.read())
+    return response
+
+
+@login_required
+def exportar_atenciones_xlsx(request):
+    if _es_coordinador_o_admin(request.user):
+        qs = Atencion.objects.all().select_related('aprendiz', 'profesional')
+    else:
+        qs = Atencion.objects.filter(profesional=request.user).select_related('aprendiz')
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = 'Atenciones'
+    ws.freeze_panes = 'A2'
+
+    headers    = ['Fecha', 'Aprendiz', 'Documento', 'Motivo', 'Observaciones', 'Profesional']
+    col_widths = [14, 32, 16, 32, 60, 28]
+    _apply_header_style(ws, headers, col_widths)
+
+    data_font       = Font(size=10)
+    data_align      = Alignment(vertical='top', wrap_text=True)
+    data_align_left = Alignment(vertical='center', wrap_text=False)
+
+    for row_idx, a in enumerate(qs, start=2):
+        row = [
+            a.fecha.strftime('%d/%m/%Y'),
+            a.aprendiz.nombre,
+            a.aprendiz.documento,
+            a.motivo,
+            a.observaciones,
+            a.profesional.get_full_name() or a.profesional.username,
+        ]
+        for col_idx, value in enumerate(row, start=1):
+            cell = ws.cell(row=row_idx, column=col_idx, value=value)
+            cell.font = data_font
+            # Observaciones con wrap, el resto alineado normal
+            cell.alignment = data_align if col_idx == 5 else data_align_left
+
+    buffer = io.BytesIO()
+    wb.save(buffer)
+    buffer.seek(0)
+
+    response = _xlsx_response('atenciones.xlsx')
+    response.write(buffer.read())
+    return response
+
+
