@@ -1,36 +1,35 @@
 {% extends 'base.html' %}
 {% block title %}Iniciar Sesión{% endblock %}
+
 {% block content %}
-<div class="row justify-content-center mt-5">
-    <div class="col-md-5">
-        <div class="card">
-            <div class="card-body p-4">
-                <h3 class="text-center mb-4 text-success">
-                    <i class="bi bi-heart-pulse"></i><br>
-                    Atenciones Psicosociales
-                </h3>
-                <p class="text-center text-muted mb-4">Unleashed Junior Hackathon · SENA CGMLTI</p>
-                
-                <form method="post">
-                    {% csrf_token %}
-                    <div class="mb-3">
-                        <label class="form-label">Usuario</label>
-                        <input type="text" name="username" class="form-control" required autofocus>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Contraseña</label>
-                        <input type="password" name="password" class="form-control" required>
-                    </div>
-                    <button type="submit" class="btn btn-success w-100">Ingresar</button>
-                </form>
-                
-                <hr>
-                <p class="small text-muted text-center mb-0">
-                    Usuarios de prueba:<br>
-                    <code>profesional1</code> / <code>123456</code><br>
-                    <code>coordinador1</code> / <code>123456</code>
-                </p>
+<div class="login-container">
+    <div class="card login-card">
+        <div class="card-body">
+            <div class="text-center mb-4">
+                <i class="bi bi-heart-pulse" style="font-size: 2.5rem; color: #2563EB;"></i>
+                <h3 class="card-title mt-2">Bienestar Psicosocial</h3>
+                <p class="text-muted mb-0">Unleashed Junior Hackathon · SENA</p>
             </div>
+            
+            <form method="post">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label fw-medium">Usuario</label>
+                    <input type="text" name="username" class="form-control" required autofocus>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label fw-medium">Contraseña</label>
+                    <input type="password" name="password" class="form-control" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Ingresar</button>
+            </form>
+            
+            <hr class="my-4">
+            <p class="small text-muted text-center mb-0">
+                Usuarios de prueba:<br>
+                <code>profesional1</code> / <code>123456</code><br>
+                <code>coordinador1</code> / <code>123456</code>
+            </p>
         </div>
     </div>
 </div>

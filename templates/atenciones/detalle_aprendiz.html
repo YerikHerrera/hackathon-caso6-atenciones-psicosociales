@@ -24,8 +24,8 @@
     </div>
     <div class="d-flex gap-2 flex-wrap justify-content-end">
         <a href="{% url 'resumir_caso' aprendiz.pk %}"
-           class="btn btn-outline-primary"
-           id="btn-resumir">
+            class="btn btn-primary"
+            id="btn-resumir">
             <i class="bi bi-stars"></i> Resumir caso con IA
         </a>
         <a href="{% url 'crear_atencion_aprendiz' aprendiz.pk %}" class="btn btn-success">
@@ -38,24 +38,21 @@
 {# Bloque de resumen — solo visible cuando existe en el contexto       #}
 {# ------------------------------------------------------------------ #}
 {% if resumen %}
-<div class="card border-primary mb-4" id="bloque-resumen">
-    <div class="card-header bg-primary text-white d-flex align-items-center gap-2">
-        <i class="bi bi-stars fs-5"></i>
-        <strong>Resumen del caso generado con IA</strong>
-        {% if resumen_es_fallback %}
-        <span class="badge bg-warning text-dark ms-auto">Modo local — sin API</span>
-        {% else %}
-        <span class="badge bg-light text-primary ms-auto">IA activa</span>
-        {% endif %}
-    </div>
+<div class="card mb-4" style="border-left: 4px solid #2563EB;">
     <div class="card-body">
-        <p class="mb-0" style="line-height: 1.7;">
-            {{ resumen }}
-        </p>
-    </div>
-    <div class="card-footer text-muted small">
-        Resumen generado a partir de {{ atenciones|length }} atención(es) registrada(s).
-        Solo para apoyo interno — no reemplaza el criterio profesional.
+        <div class="d-flex align-items-center gap-2 mb-2">
+            <i class="bi bi-stars text-primary fs-5"></i>
+            <strong>Resumen del caso</strong>
+            {% if resumen_es_fallback %}
+            <span class="badge bg-warning text-dark ms-auto">Modo local</span>
+            {% else %}
+            <span class="badge bg-primary ms-auto">IA activa</span>
+            {% endif %}
+        </div>
+        <p class="mb-0" style="line-height: 1.7;">{{ resumen }}</p>
+        <small class="text-muted d-block mt-2">
+            Generado a partir de {{ atenciones|length }} atención(es). Solo para apoyo interno.
+        </small>
     </div>
 </div>
 {% endif %}
