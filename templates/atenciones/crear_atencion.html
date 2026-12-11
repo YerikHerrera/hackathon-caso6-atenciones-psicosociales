@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}Nueva Atención{% endblock %}
+{% block content %}
+<h2 class="mb-4">Registrar Atención</h2>
+<div class="card">
+    <div class="card-body">
+        <form method="post">
+            {% csrf_token %}
+            <div class="mb-3">
+                <label class="form-label">Aprendiz *</label>
+                <select name="aprendiz_id" class="form-select" required>
+                    <option value="">Seleccione un aprendiz...</option>
+                    {% for a in aprendices %}
+                    <option value="{{ a.pk }}" {% if aprendiz_preseleccionado and aprendiz_preseleccionado.pk == a.pk %}selected{% endif %}>
+                        {{ a.nombre }} ({{ a.documento }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Fecha *</label>
+                <input type="date" name="fecha" class="form-control"
+                       value="{{ hoy }}" max="{{ hoy }}" required>
+                <div class="form-text text-muted">No puede ser una fecha futura.</div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Motivo de consulta *</label>
+                <input type="text" name="motivo" class="form-control" placeholder="Ej: Dificultades académicas, ansiedad, orientación..." required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Observaciones *</label>
+                <textarea name="observaciones" class="form-control" rows="5" required placeholder="Detalle de la atención realizada..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-success">Guardar Atención</button>
+            <a href="{% url 'home' %}" class="btn btn-outline-secondary">Cancelar</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

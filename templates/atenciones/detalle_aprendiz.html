@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+{% block title %}Historial - {{ aprendiz.nombre }}{% endblock %}
+
+{% block content %}
+
+{# ------------------------------------------------------------------ #}
+{# Encabezado del aprendiz                                             #}
+{# ------------------------------------------------------------------ #}
+<div class="d-flex justify-content-between align-items-start mb-4">
+    <div>
+        <h2 class="mb-1">{{ aprendiz.nombre }}</h2>
+        <p class="text-muted mb-0">
+            Documento: {{ aprendiz.documento }}
+            · Ficha: {{ aprendiz.ficha|default:"-" }}
+            · {{ aprendiz.programa|default:"" }}
+        </p>
+        <p class="text-muted small mb-0 mt-1">
+            <i class="bi bi-clipboard-pulse"></i>
+            {{ atenciones|length }} atención{% if atenciones|length != 1 %}es{% endif %}
+            &nbsp;·&nbsp;
+            <i class="bi bi-arrow-repeat"></i>
+            {{ total_seguimientos }} seguimiento{% if total_seguimientos != 1 %}s{% endif %}
+        </p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap justify-content-end">
+        <a href="{% url 'resumir_caso' aprendiz.pk %}"
+           class="btn btn-outline-primary"
+           id="btn-resumir">
+            <i class="bi bi-stars"></i> Resumir caso con IA
+        </a>
+        <a href="{% url 'crear_atencion_aprendiz' aprendiz.pk %}" class="btn btn-success">
+            <i class="bi bi-plus-circle"></i> Nueva Atención
+        </a>
+    </div>
+</div>
+
+{# ------------------------------------------------------------------ #}
+{# Bloque de resumen — solo visible cuando existe en el contexto       #}
+{# ------------------------------------------------------------------ #}
+{% if resumen %}
+<div class="card border-primary mb-4" id="bloque-resumen">
+    <div class="card-header bg-primary text-white d-flex align-items-center gap-2">
+        <i class="bi bi-stars fs-5"></i>
+        <strong>Resumen del caso generado con IA</strong>
+        {% if resumen_es_fallback %}
+        <span class="badge bg-warning text-dark ms-auto">Modo local — sin API</span>
+        {% else %}
+        <span class="badge bg-light text-primary ms-auto">IA activa</span>
+        {% endif %}
+    </div>
+    <div class="card-body">
+        <p class="mb-0" style="line-height: 1.7;">
+            {{ resumen }}
+        </p>
+    </div>
+    <div class="card-footer text-muted small">
+        Resumen generado a partir de {{ atenciones|length }} atención(es) registrada(s).
+        Solo para apoyo interno — no reemplaza el criterio profesional.
+    </div>
+</div>
+{% endif %}
+
+{# ------------------------------------------------------------------ #}
+{# Historial de atenciones                                             #}
+{# ------------------------------------------------------------------ #}
+{% for atencion in atenciones %}
+<div class="card mb-3">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <div>
+            <strong>{{ atencion.fecha }}</strong> — {{ atencion.motivo }}
+            <br>
+            <small class="text-muted">
+                Profesional: {{ atencion.profesional.get_full_name|default:atencion.profesional.username }}
+            </small>
+        </div>
+
+        {% if user.is_superuser or user.rol == 'coordinador' or user.rol == 'admin' or atencion.profesional == user %}
+            <a href="{% url 'crear_seguimiento' atencion.pk %}"
+               class="btn btn-sm btn-outline-success">
+                + Seguimiento
+            </a>
+        {% else %}
+            <span class="badge bg-secondary"
+                  title="Solo puedes agregar seguimientos a tus propias atenciones">
+                <i class="bi bi-lock"></i> Sin permiso
+            </span>
+        {% endif %}
+    </div>
+
+    <div class="card-body">
+        <p class="mb-2"><strong>Observaciones:</strong></p>
+        <p class="mb-3">{{ atencion.observaciones }}</p>
+
+        {% if atencion.seguimientos.all %}
+        <hr>
+        <h6 class="text-success">Seguimientos</h6>
+        {% for seg in atencion.seguimientos.all %}
+        <div class="border-start border-3 border-success ps-3 mb-2">
+            <small class="text-muted">
+                {{ seg.fecha }}
+                · {{ seg.profesional.get_full_name|default:seg.profesional.username }}
+            </small>
+            <p class="mb-0">{{ seg.observaciones }}</p>
+        </div>
+        {% endfor %}
+        {% endif %}
+    </div>
+</div>
+{% empty %}
+<div class="alert alert-info">
+    Este aprendiz aún no tiene atenciones registradas.
+</div>
+{% endfor %}
+
+<a href="{% url 'lista_aprendices' %}" class="btn btn-outline-secondary mt-2">
+    ← Volver
+</a>
+
+{# ------------------------------------------------------------------ #}
+{# Spinner durante la carga del resumen                                #}
+{# ------------------------------------------------------------------ #}
+<script>
+document.getElementById('btn-resumir').addEventListener('click', function (e) {
+    this.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status"></span> Generando resumen…';
+    this.classList.add('disabled');
+});
+</script>
+
+{% endblock %}

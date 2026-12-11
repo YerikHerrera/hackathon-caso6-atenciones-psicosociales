@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+{% block title %}Inicio{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Panel Principal</h2>
+    <span class="badge bg-success fs-6">{{ usuario.get_rol_display }}</span>
+</div>
+
+{# Tarjetas de estadísticas #}
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card stat-card">
+            <div class="card-body">
+                <h6 class="text-muted">Aprendices registrados</h6>
+                <h2 class="mb-0">{{ total_aprendices }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card stat-card">
+            <div class="card-body">
+                <h6 class="text-muted">Total atenciones</h6>
+                <h2 class="mb-0">{{ total_atenciones }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card stat-card">
+            <div class="card-body">
+                <h6 class="text-muted">
+                    {% if usuario.rol == 'coordinador' or usuario.is_superuser %}
+                        Todas mis atenciones
+                    {% else %}
+                        Mis atenciones
+                    {% endif %}
+                </h6>
+                <h2 class="mb-0">{{ mis_atenciones }}</h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# Accesos rápidos #}
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5><i class="bi bi-search text-success"></i> Buscar Aprendiz</h5>
+                <p class="text-muted">
+                    Consulta el historial completo de un aprendiz por documento o nombre.
+                </p>
+                <a href="{% url 'lista_aprendices' %}" class="btn btn-success">
+                    Ir a Aprendices
+                </a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5><i class="bi bi-plus-circle text-success"></i> Nueva Atención</h5>
+                <p class="text-muted">
+                    Registra una nueva atención psicosocial para un aprendiz.
+                </p>
+                <a href="{% url 'crear_atencion' %}" class="btn btn-success">
+                    Registrar Atención
+                </a>
+            </div>
+        </div>
+    </div>
+
+    {% if usuario.rol == 'coordinador' or usuario.rol == 'admin' or usuario.is_superuser %}
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5><i class="bi bi-bar-chart-line text-success"></i> Dashboard</h5>
+                <p class="text-muted">
+                    Consulta estadísticas consolidadas por profesional y periodo.
+                </p>
+                <a href="{% url 'dashboard' %}" class="btn btn-success">
+                    Ver Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5><i class="bi bi-list-check text-success"></i>
+                    {% if usuario.rol == 'coordinador' or usuario.is_superuser %}
+                        Todas las Atenciones
+                    {% else %}
+                        Mis Atenciones
+                    {% endif %}
+                </h5>
+                <p class="text-muted">
+                    Revisa el listado completo de atenciones registradas.
+                </p>
+                <a href="{% url 'mis_atenciones' %}" class="btn btn-success">
+                    Ver Atenciones
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

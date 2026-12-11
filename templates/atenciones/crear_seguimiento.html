@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block title %}Nuevo Seguimiento{% endblock %}
+{% block content %}
+<h2 class="mb-4">Registrar Seguimiento</h2>
+<div class="card mb-3">
+    <div class="card-body">
+        <h6>Atención de referencia</h6>
+        <p class="mb-1"><strong>{{ atencion.aprendiz.nombre }}</strong> ({{ atencion.aprendiz.documento }})</p>
+        <p class="mb-1">Fecha: {{ atencion.fecha }} · Motivo: {{ atencion.motivo }}</p>
+        <p class="text-muted small">{{ atencion.observaciones|truncatewords:30 }}</p>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form method="post">
+            {% csrf_token %}
+            <div class="mb-3">
+                <label class="form-label">Fecha del seguimiento *</label>
+                <input type="date" name="fecha" class="form-control"
+                       value="{{ hoy }}" min="{{ fecha_min }}" max="{{ hoy }}" required>
+                <div class="form-text text-muted">
+                    Debe estar entre {{ fecha_min }} y hoy ({{ hoy }}).
+                </div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Observaciones del seguimiento *</label>
+                <textarea name="observaciones" class="form-control" rows="5" required></textarea>
+            </div>
+            <button type="submit" class="btn btn-success">Guardar Seguimiento</button>
+            <a href="{% url 'detalle_aprendiz' atencion.aprendiz.pk %}" class="btn btn-outline-secondary">Cancelar</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

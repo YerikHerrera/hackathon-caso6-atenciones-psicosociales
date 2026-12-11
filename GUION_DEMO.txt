@@ -1,0 +1,12 @@
+GUION DE DEMO - Caso 6 (2.5 - 3 min)
+
+1. Login profesional1 / 123456
+2. Buscar aprendiz → ver historial completo
+3. Crear atención (fecha de hoy) → éxito
+4. Intentar fecha futura → mostrar validación
+5. Crear seguimiento
+6. Logout → Login coordinador1 / 123456
+7. Mostrar dashboard
+8. Entrar al detalle de un aprendiz → clic "Resumir caso con IA"
+9. Mostrar el resumen (explicar la cascada: Groq → OpenAI-compatible → fallback local)
+10. Cerrar: "MVP con roles, reglas de negocio, trazabilidad y función de IA usando Spec-Driven Development con Kiro"

@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block title %}Nuevo Aprendiz{% endblock %}
+{% block content %}
+<h2 class="mb-4">Registrar Aprendiz</h2>
+<div class="card">
+    <div class="card-body">
+        <form method="post">
+            {% csrf_token %}
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">Documento *</label>
+                    <input type="text" name="documento" class="form-control" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Nombre completo *</label>
+                    <input type="text" name="nombre" class="form-control" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Ficha</label>
+                    <input type="text" name="ficha" class="form-control">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Programa de formación</label>
+                    <input type="text" name="programa" class="form-control">
+                </div>
+            </div>
+            <div class="mt-4">
+                <button type="submit" class="btn btn-success">Guardar</button>
+                <a href="{% url 'lista_aprendices' %}" class="btn btn-outline-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
