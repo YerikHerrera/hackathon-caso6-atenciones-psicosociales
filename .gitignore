@@ -30,6 +30,3 @@ Thumbs.db
 # Environment
 .env
 .env.local
-
-# Kiro
-.kiro/
